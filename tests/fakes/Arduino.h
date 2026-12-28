@@ -1,9 +1,12 @@
 #pragma once
 
+#include <stdarg.h>
 #include <stdint.h>
+#include <stdio.h>
 
 struct FakeSerial {
   void println(const char*) {}
+  void printf(const char*, ...) {}
 };
 
 extern FakeSerial Serial;

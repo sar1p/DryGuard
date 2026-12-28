@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-enum { V0, V1, V2, V3, V4, V5, V6, V7 };
+enum { V0, V1, V2, V3, V4, V5, V6, V7, V8, V9, V10 };
 
 struct BlynkFakeParam {
   int value;
@@ -13,7 +13,9 @@ struct BlynkFakeParam {
 struct FakeWrite {
   int pin;
   bool isText;
+  bool isFloat;
   int value;
+  float fvalue;
   std::string text;
 };
 
@@ -25,17 +27,20 @@ class FakeBlynk {
   void config(const char*) {}
   bool connect(unsigned long) { return connectedState; }
   void run() {}
-  void virtualWrite(int pin, int value) { writes.push_back({pin, false, value, std::string()}); }
-  void virtualWrite(int pin, const char* value) { writes.push_back({pin, true, 0, value}); }
+  void virtualWrite(int pin, int value) {
+    writes.push_back({pin, false, false, value, 0.0f, std::string()});
+  }
+  void virtualWrite(int pin, float value) {
+    writes.push_back({pin, false, true, 0, value, std::string()});
+  }
+  void virtualWrite(int pin, const char* value) {
+    writes.push_back({pin, true, false, 0, 0.0f, value});
+  }
 };
 
 extern FakeBlynk Blynk;
 void BlynkWidgetConnected();
-void BlynkWidgetWriteV0(const BlynkFakeParam& param);
-void BlynkWidgetWriteV1(const BlynkFakeParam& param);
-void BlynkWidgetWriteV2(const BlynkFakeParam& param);
-void BlynkWidgetWriteV3(const BlynkFakeParam& param);
-void BlynkWidgetWriteV4(const BlynkFakeParam& param);
+void BlynkWidgetWriteV9(const BlynkFakeParam& param);
 
 #define BLYNK_CONNECTED() void BlynkWidgetConnected()
 #define BLYNK_WRITE(pin) void BlynkWidgetWrite##pin(const BlynkFakeParam& param)

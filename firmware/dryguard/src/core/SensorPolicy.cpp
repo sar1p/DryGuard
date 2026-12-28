@@ -5,7 +5,7 @@ namespace dryguard {
 SensorReadings SensorPolicy::update(int rainRaw, int lightRaw) {
   if (rainRaw < 0 || rainRaw > 4095 || lightRaw < 0 || lightRaw > 4095) {
     // Reject the sample without discarding the last valid alarm's clearing margin.
-    return {rainRaw, lightRaw, true, true, false};
+    return {rainRaw, lightRaw, true, true, false, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f};
   }
 
   if (!initialized_) {
@@ -19,7 +19,7 @@ SensorReadings SensorPolicy::update(int rainRaw, int lightRaw) {
     if (lightRaw > settings_.darkThreshold) dark_ = true;
     if (lightRaw <= settings_.darkThreshold - settings_.hysteresis) dark_ = false;
   }
-  return {rainRaw, lightRaw, raining_, dark_, true};
+  return {rainRaw, lightRaw, raining_, dark_, true, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f};
 }
 
 }  // namespace dryguard

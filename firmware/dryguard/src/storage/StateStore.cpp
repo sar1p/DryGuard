@@ -1,6 +1,9 @@
 #include "StateStore.h"
 
 #include <Arduino.h>
+#if defined(ESP32)
+#include <nvs_flash.h>
+#endif
 
 #include "StorageKeys.h"
 #include "../config/HardwareConfig.h"
@@ -12,6 +15,14 @@ namespace dryguard {
 bool StateStore::begin() {
   hasSaved_ = false;
   ready_ = preferences_.begin(storage_keys::kCurrentNamespace, false);
+#if defined(ESP32)
+  if (!ready_) {
+    Serial.println("[NVS] Corrupted/uninitialized NVS; erasing and reinitializing...");
+    nvs_flash_erase();
+    nvs_flash_init();
+    ready_ = preferences_.begin(storage_keys::kCurrentNamespace, false);
+  }
+#endif
   return ready_;
 }
 

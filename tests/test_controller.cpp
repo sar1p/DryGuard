@@ -23,9 +23,9 @@ Controller runningController() {
   return controller;
 }
 
-SensorReadings sunny() { return {3500, 2000, false, false, true}; }
-SensorReadings rain() { return {1700, 2000, true, false, true}; }
-SensorReadings darkness() { return {3500, 3800, false, true, true}; }
+SensorReadings sunny() { return {3500, 2000, false, false, true, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f}; }
+SensorReadings rain() { return {1700, 2000, true, false, true, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f}; }
+SensorReadings darkness() { return {3500, 3800, false, true, true, 0.0f, 0.0f, false, 0.0f, 0.0f, 0.0f, 0.0f}; }
 }  // namespace
 
 int main() {

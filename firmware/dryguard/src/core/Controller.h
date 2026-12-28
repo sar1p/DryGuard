@@ -10,6 +10,7 @@ class Controller {
   explicit Controller(const Settings& settings);
   void restore(const SavedState& state);
   void updateSensors(const SensorReadings& sensors);
+  void updateAiDecision(const AiDecision& decision, bool sensorsValid);
   void setEnabled(bool enabled);
   void setAutomatic(bool enabled, int32_t position);
   void setManual(bool enabled, int32_t position);

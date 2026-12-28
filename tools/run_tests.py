@@ -41,6 +41,8 @@ def main() -> int:
     (gateway_source / "Secrets.h").write_text(
         '#pragma once\n#define WIFI_SSID "gateway-host-test"\n'
         '#define WIFI_PASSWORD "gateway-host-test-password"\n'
+        '#define WIFI_FALLBACK_SSID "gateway-fallback-test"\n'
+        '#define WIFI_FALLBACK_PASSWORD "gateway-fallback-password"\n'
         '#define BLYNK_AUTH_TOKEN "gateway-host-test-token"\n',
         encoding="utf-8",
     )
@@ -68,7 +70,31 @@ def main() -> int:
         str(source / "core" / "StateCodec.cpp"), "-o", str(storage_executable),
     ]
     subprocess.run(storage_command, cwd=root, check=True)
-    return subprocess.run([str(storage_executable)], cwd=root, check=False).returncode
+    storage_result = subprocess.run([str(storage_executable)], cwd=root, check=False)
+    if storage_result.returncode:
+        return storage_result.returncode
+
+    weather_executable = build / ("weather_parser_tests.exe" if os.name == "nt" else "weather_parser_tests")
+    weather_command = [
+        compiler, "-std=c++11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-O2",
+        "-I", str(source),
+        str(root / "tests" / "test_weather_parsers.cpp"),
+        str(source / "weather" / "WeatherParsers.cpp"), "-o", str(weather_executable),
+    ]
+    subprocess.run(weather_command, cwd=root, check=True)
+    weather_result = subprocess.run([str(weather_executable)], cwd=root, check=False)
+    if weather_result.returncode:
+        return weather_result.returncode
+
+    ai_executable = build / ("edge_ai_tests.exe" if os.name == "nt" else "edge_ai_tests")
+    ai_command = [
+        compiler, "-std=c++11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-O2",
+        "-I", str(source),
+        str(root / "tests" / "test_edge_ai.cpp"),
+        str(source / "ai" / "EdgeAiEngine.cpp"), "-o", str(ai_executable),
+    ]
+    subprocess.run(ai_command, cwd=root, check=True)
+    return subprocess.run([str(ai_executable)], cwd=root, check=False).returncode
 
 
 if __name__ == "__main__":
