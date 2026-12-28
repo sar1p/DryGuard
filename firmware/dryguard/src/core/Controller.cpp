@@ -21,8 +21,7 @@ Controller::Controller(const Settings& settings)
 
 void Controller::restore(const SavedState& state) {
   state_ = validState(state, settings_) ? state : defaultState(settings_);
-  // A checkpoint estimates position; it cannot prove where an open-loop motor
-  // stopped during a reset. Keep the destination, but require V0 ON after boot.
+  // Open-loop safety: always require explicit enable after boot.
   state_.enabled = false;
 }
 
@@ -31,6 +30,16 @@ void Controller::updateSensors(const SensorReadings& sensors) {
   state_.target = (!sensors.valid || sensors.raining || sensors.dark)
                       ? settings_.insidePosition
                       : settings_.outsidePosition;
+  state_.motionRequested = true;
+}
+
+void Controller::updateAiDecision(const AiDecision& decision, bool sensorsValid) {
+  if (!state_.enabled || state_.mode != Mode::Automatic) return;
+  if (!sensorsValid || decision.safetyOverride || decision.committedClass != 0) {
+    state_.target = settings_.insidePosition;
+  } else {
+    state_.target = settings_.outsidePosition;
+  }
   state_.motionRequested = true;
 }
 

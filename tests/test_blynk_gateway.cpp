@@ -1,3 +1,4 @@
+#include <cmath>
 #include <functional>
 #include <iostream>
 #include <stdexcept>
@@ -45,108 +46,177 @@ struct Fixture {
   dryguard::Controller controller;
   ControllerSink sink;
   dryguard::BlynkGateway gateway;
+  dryguard::WeatherConsensusSnapshot weather{};
+  dryguard::AiDecision ai{0, 0, 0.85f, true, false, 3};
+
   Fixture() : controller(dryguard::config::kSettings), sink(controller) {
     fake::clockMs = 0;
     WiFi.statusValue = WL_CONNECTED;
+    WiFi.beginCalls = 0;
+    WiFi.disconnectCalls = 0;
+    WiFi.lastSsid.clear();
+    WiFi.lastPassword.clear();
     Blynk.connectedState = true;
     Blynk.writes.clear();
+    weather.apiOkCount = 3;
+    weather.bmkgOk = true;
+    weather.openMeteoOk = true;
+    weather.metNoOk = true;
+    weather.valid = true;
+    weather.rainRisk = 0.18f;
+    weather.cloudNorm = 0.65f;
+    weather.tempC = 28.0f;
+    weather.rhPct = 65.0f;
     gateway.begin(sink);
     BlynkWidgetConnected();
   }
+
   dryguard::DashboardState state() const {
     const dryguard::SavedState& control = controller.state();
-    return {control, {3500, 2000, false, false, true},
-            {control.position, control.target, controller.motionRequest().move, 0}};
+    dryguard::SensorReadings s = {3500, 1200, false, false, true, 29.0f, 62.0f, true, 0.78f, 0.0f, 7.5f, 72.0f};
+    return {control, s, {control.position, control.target, controller.motionRequest().move, 0}, weather, ai};
   }
   void publish(uint32_t now) { gateway.publish(state(), now); }
 };
 
-void writeInt(int pin, int expected) {
+void expectInt(int pin, int expected) {
   bool found = false;
-  for (const FakeWrite& write : Blynk.writes) {
-    if (write.pin == pin && !write.isText) { found = true; require(write.value == expected, "wrong switch echo"); }
+  for (const FakeWrite& w : Blynk.writes) {
+    if (w.pin == pin && !w.isText && !w.isFloat) {
+      found = true;
+      require(w.value == expected, "wrong int value");
+    }
   }
-  require(found, "expected switch echo missing");
+  require(found, "expected int write missing");
 }
 
-void writeText(int pin, const char* expected) {
+void expectText(int pin, const char* expected) {
   bool found = false;
-  for (const FakeWrite& write : Blynk.writes) {
-    if (write.pin == pin && write.isText) { found = true; require(write.text == expected, "wrong dashboard text"); }
+  for (const FakeWrite& w : Blynk.writes) {
+    if (w.pin == pin && w.isText) {
+      found = true;
+      require(w.text == expected, "wrong text value");
+    }
   }
-  require(found, "expected dashboard text missing");
+  require(found, "expected text write missing");
 }
 
-void allPinsWrittenOnce() {
-  require(Blynk.writes.size() == 8, "all eight dashboard pins must be written");
-  for (int pin = V0; pin <= V7; ++pin) {
+void allTenPinsWrittenOnce() {
+  require(Blynk.writes.size() == 10, "all ten V1..V10 pins must be written");
+  for (int pin = V1; pin <= V10; ++pin) {
     unsigned count = 0;
-    for (const FakeWrite& write : Blynk.writes) if (write.pin == pin) ++count;
-    require(count == 1, "each dashboard pin must appear exactly once");
+    for (const FakeWrite& w : Blynk.writes) if (w.pin == pin) ++count;
+    require(count == 1, "each pin V1..V10 must appear once");
   }
 }
 
-void v1OnWhileOffEchoesOff() {
-  Fixture f; f.publish(0); Blynk.writes.clear();
-  BlynkWidgetWriteV1({1});
-  require(!f.controller.state().enabled, "V1 must not enable power");
-  f.publish(999); require(Blynk.writes.empty(), "publish must respect 1000 ms cadence");
-  f.publish(1000); writeInt(V0, 0); writeInt(V1, 0); writeInt(V2, 0);
-}
-
-void v2OnWhileOffEchoesOff() {
-  Fixture f; f.publish(0); Blynk.writes.clear();
-  BlynkWidgetWriteV2({1});
-  require(!f.controller.state().enabled, "V2 must not enable power");
-  f.publish(1000); writeInt(V0, 0); writeInt(V1, 0); writeInt(V2, 0);
-}
-
-void repeatedSwitchesRespectCadenceAndWriteBound() {
-  Fixture f; f.publish(0); Blynk.writes.clear();
-  BlynkWidgetWriteV0({1}); BlynkWidgetWriteV1({1}); BlynkWidgetWriteV1({1});
-  BlynkWidgetWriteV3({1}); BlynkWidgetWriteV4({1}); BlynkWidgetWriteV1({1});
-  f.publish(250); f.publish(999);
-  require(Blynk.writes.empty(), "repeated commands must not bypass cadence");
-  f.publish(1000);
-  require(Blynk.writes.size() <= 8, "one publish may write at most eight dashboard pins");
-  allPinsWrittenOnce();
-  writeInt(V0, 1); writeInt(V1, 1); writeInt(V2, 0);
-  writeInt(V3, 0); writeInt(V4, 0);
-  writeText(V5, "DRY"); writeText(V6, "BRIGHT"); writeText(V7, "EXTENDING >>");
-}
-
-void invalidInputsNeverReachController() {
+void initialRefreshWritesV1ToV10() {
   Fixture f;
-  BlynkWidgetWriteV0({2}); BlynkWidgetWriteV1({-1}); BlynkWidgetWriteV2({2});
-  require(f.sink.calls == 0, "invalid values must not reach the controller sink");
-  require(!f.controller.state().enabled, "invalid values must not change controller state");
+  f.publish(0);
+  allTenPinsWrittenOnce();
+  expectInt(V6, 0);
+  expectText(V8, "SYSTEM OFF");
+  expectInt(V9, 3);  // OFF
+  expectText(V10, "3/3 API R:18% C:65% Sumber:BMKG");
 }
 
-void reconnectRefreshesDashboard() {
-  Fixture f; f.publish(0); Blynk.writes.clear();
+void overrideV9HandlesAllValidModes() {
+  Fixture f;
+  f.publish(0);
+  Blynk.writes.clear();
+  BlynkWidgetWriteV9({0});  // AUTO
+  f.publish(999);
+  require(Blynk.writes.empty(), "cadence must block early publish");
+  f.publish(1000);
+  expectInt(V9, 0);
+  require(f.controller.state().enabled && f.controller.state().mode == dryguard::Mode::Automatic, "AUTO expected");
+
+  Blynk.writes.clear();
+  BlynkWidgetWriteV9({1});  // EXTEND
+  f.publish(2000);
+  expectInt(V9, 1);
+  require(f.controller.state().target == 4000, "EXTEND target");
+
+  Blynk.writes.clear();
+  BlynkWidgetWriteV9({2});  // RETRACT
+  f.publish(3000);
+  expectInt(V9, 2);
+  require(f.controller.state().target == 0, "RETRACT target");
+
+  Blynk.writes.clear();
+  BlynkWidgetWriteV9({3});  // OFF
+  f.publish(4000);
+  expectInt(V9, 3);
+  require(!f.controller.state().enabled, "OFF expected");
+}
+
+void invalidOverrideIgnored() {
+  Fixture f;
+  BlynkWidgetWriteV9({-1});
+  BlynkWidgetWriteV9({4});
+  BlynkWidgetWriteV9({99});
+  require(f.sink.calls == 0, "invalid override must be ignored");
+}
+
+void offlineApiShowsLocalFallbackLabel() {
+  Fixture f;
+  f.weather.apiOkCount = 0;
+  f.weather.valid = false;
+  f.publish(0);
+  expectText(V10, "OFFLINE (LOCAL AI)");
+}
+
+void reconnectRefreshesAllTenPins() {
+  Fixture f;
+  f.publish(0);
+  Blynk.writes.clear();
   Blynk.connectedState = false;
-  f.controller.setEnabled(true);
-  f.publish(1000); require(Blynk.writes.empty(), "offline publish must be suppressed");
-  Blynk.connectedState = true; BlynkWidgetConnected(); f.publish(1000);
-  allPinsWrittenOnce();
-  writeInt(V0, 1); writeInt(V1, 1); writeInt(V2, 0);
-  writeInt(V3, 0); writeInt(V4, 0);
-  writeText(V5, "DRY"); writeText(V6, "BRIGHT"); writeText(V7, "RETRACTED");
+  f.publish(1000);
+  require(Blynk.writes.empty(), "offline publish must be suppressed");
+  Blynk.connectedState = true;
+  BlynkWidgetConnected();
+  f.publish(1000);
+  allTenPinsWrittenOnce();
+}
+
+void priorityWifiFailoverSwitchesPrimaryAndFallback() {
+  Fixture f;
+  require(WiFi.lastSsid == "gateway-host-test", "must start with PRIMARY SSID");
+  require(!f.gateway.usingFallback(), "must start with usingFallback=false");
+
+  WiFi.statusValue = WL_DISCONNECTED;
+  f.gateway.poll(0);
+  f.gateway.poll(5000);
+  require(WiFi.lastSsid == "gateway-host-test", "must wait kWifiRetryMs before switching");
+
+  f.gateway.poll(dryguard::config::kWifiRetryMs);
+  require(WiFi.lastSsid == "gateway-fallback-test", "must fail over to FALLBACK SSID");
+  require(f.gateway.usingFallback(), "usingFallback must be true");
+
+  // Simulate fallback connecting, then dropping -> next retry must prioritize PRIMARY again
+  WiFi.statusValue = WL_CONNECTED;
+  f.gateway.poll(dryguard::config::kWifiRetryMs + 1000);
+  WiFi.statusValue = WL_DISCONNECTED;
+  f.gateway.poll(dryguard::config::kWifiRetryMs + 2000);
+  require(!f.gateway.usingFallback(), "drop on fallback must prioritize PRIMARY");
+  f.gateway.poll(dryguard::config::kWifiRetryMs + 2001);
+  require(WiFi.lastSsid == "gateway-host-test", "must retry PRIMARY SSID first after fallback drop");
 }
 }  // namespace
 
 int main() {
   const std::vector<std::pair<std::string, std::function<void()> > > tests = {
-    {"V1 ON while OFF echoes actual OFF state", v1OnWhileOffEchoesOff},
-    {"V2 ON while OFF echoes actual OFF state", v2OnWhileOffEchoesOff},
-    {"repeated switches respect cadence and write bound", repeatedSwitchesRespectCadenceAndWriteBound},
-    {"invalid values never reach controller", invalidInputsNeverReachController},
-    {"reconnect refreshes dashboard", reconnectRefreshesDashboard}
+    {"initial refresh writes V1..V10", initialRefreshWritesV1ToV10},
+    {"override V9 handles AUTO/EXTEND/RETRACT/OFF", overrideV9HandlesAllValidModes},
+    {"invalid V9 override ignored", invalidOverrideIgnored},
+    {"offline API displays LOCAL AI label", offlineApiShowsLocalFallbackLabel},
+    {"reconnect refreshes all ten pins", reconnectRefreshesAllTenPins},
+    {"priority Wi-Fi failover PRIMARY <-> FALLBACK", priorityWifiFailoverSwitchesPrimaryAndFallback}
   };
   unsigned failures = 0;
-  for (const auto& test : tests) {
-    try { test.second(); std::cout << "PASS " << test.first << '\n'; }
-    catch (const std::exception& error) { ++failures; std::cerr << "FAIL " << test.first << ": " << error.what() << '\n'; }
+  for (const auto& t : tests) {
+    try { t.second(); std::cout << "PASS " << t.first << '\n'; }
+    catch (const std::exception& e) { ++failures; std::cerr << "FAIL " << t.first << ": " << e.what() << '\n'; }
   }
   std::cout << tests.size() - failures << '/' << tests.size() << " gateway tests passed\n";
   return failures == 0 ? 0 : 1;

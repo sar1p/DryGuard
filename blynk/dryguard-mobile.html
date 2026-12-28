@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>DryGuard</title>
+  <style>
+    :root,
+    html[data-theme="dark"] {
+      --bg: #0f1115;
+      --surface: #161920;
+      --surface-subtle: #1c2029;
+      --border: #262b36;
+      --text: #eef0f4;
+      --text-muted: #8b93a5;
+      --text-dim: #5e6678;
+      --track: #252a35;
+      --btn-active-bg: #eef0f4;
+      --btn-active-fg: #0f1115;
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --info: #3b82f6;
+      --info-soft: rgba(59, 130, 246, 0.12);
+      --neutral: #64748b;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #f1f3f6;
+      --border: #e2e6ec;
+      --text: #14171f;
+      --text-muted: #5b6475;
+      --text-dim: #8a92a2;
+      --track: #e6eaf0;
+      --btn-active-bg: #14171f;
+      --btn-active-fg: #ffffff;
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.10);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.10);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.10);
+      --info: #2563eb;
+      --info-soft: rgba(37, 99, 235, 0.10);
+      --neutral: #64748b;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100%;
+      overflow-x: hidden;
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 4px 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .brand-stack {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand-loc {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .brand-loc svg {
+      width: 11px;
+      height: 11px;
+      color: var(--info);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin: 0;
+    }
+
+    .brand-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--neutral);
+      flex-shrink: 0;
+    }
+
+    .brand-dot.live {
+      background: var(--ok);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pos-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .pos-pill[data-tone="ok"] {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .pos-pill[data-tone="info"] {
+      border-color: var(--info);
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .pos-pill[data-tone="warn"] {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .pos-pill[data-tone="neutral"] {
+      color: var(--text);
+    }
+
+    .pos-pill[data-tone="dim"] {
+      color: var(--text-dim);
+    }
+
+    .theme-btn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .theme-btn:active {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .theme-btn svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    /* Hero AI Status + Drying Index Ring */
+    .hero {
+      position: relative;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      overflow: hidden;
+    }
+
+    .hero-accent {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--neutral);
+    }
+
+    .hero[data-state="0"] .hero-accent { background: var(--ok); }
+    .hero[data-state="1"] .hero-accent { background: var(--warn); }
+    .hero[data-state="2"] .hero-accent { background: var(--danger); }
+    .hero[data-state="3"] .hero-accent { background: var(--neutral); }
+
+    .hero-body {
+      min-width: 0;
+      flex: 1;
+      padding-left: 4px;
+    }
+
+    .hero-kicker {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 4px 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hero-kicker svg {
+      width: 13px;
+      height: 13px;
+      flex-shrink: 0;
+    }
+
+    .hero-decision {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      margin: 0 0 4px 0;
+      color: var(--text);
+    }
+
+    .hero[data-state="0"] .hero-decision { color: var(--ok); }
+    .hero[data-state="1"] .hero-decision { color: var(--warn); }
+    .hero[data-state="2"] .hero-decision { color: var(--danger); }
+    .hero[data-state="3"] .hero-decision { color: var(--text); }
+
+    .hero-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 0 0 10px 0;
+    }
+
+    .conf-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .conf-track {
+      width: 64px;
+      height: 4px;
+      background: var(--track);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .conf-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--text-muted);
+      transition: width 220ms ease;
+    }
+
+    .hero[data-state="0"] .conf-fill { background: var(--ok); }
+    .hero[data-state="1"] .conf-fill { background: var(--warn); }
+    .hero[data-state="2"] .conf-fill { background: var(--danger); }
+
+    .conf-val {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Drying Index Flat Ring */
+    .ring-wrap {
+      position: relative;
+      width: 90px;
+      height: 90px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-svg {
+      width: 90px;
+      height: 90px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--track);
+      stroke-width: 7;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--ok);
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 280ms ease, stroke 200ms ease;
+    }
+
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .ring-num {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1;
+      color: var(--text);
+    }
+
+    .ring-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Segmented Touch Controls */
+    .control-panel {
+      padding: 4px;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .seg-btn {
+      height: 44px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .seg-btn:active {
+      background: var(--surface-subtle);
+    }
+
+    .seg-btn.active {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-fg);
+      font-weight: 600;
+    }
+
+    .seg-btn.active[data-mode="2"] {
+      background: var(--warn);
+      color: #0f1115;
+    }
+
+    .seg-btn:focus-visible,
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--info);
+      outline-offset: 1px;
+    }
+
+    /* Live Rack Position & Action Reason */
+    .rack-status {
+      border-top: 1px solid var(--border);
+      margin-top: 6px;
+      padding: 10px 8px 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .rack-status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .rack-status-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .rack-status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      background: var(--neutral);
+    }
+
+    .rack-status[data-tone="ok"] .rack-status-dot { background: var(--ok); }
+    .rack-status[data-tone="info"] .rack-status-dot { background: var(--info); }
+    .rack-status[data-tone="warn"] .rack-status-dot { background: var(--warn); }
+    .rack-status[data-tone="neutral"] .rack-status-dot { background: var(--text-muted); }
+    .rack-status[data-tone="dim"] .rack-status-dot { background: var(--text-dim); }
+
+    .rack-status-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .rack-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rack-status[data-tone="ok"] .rack-badge {
+      border-color: var(--ok);
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .rack-status[data-tone="info"] .rack-badge {
+      border-color: var(--info);
+      background: var(--info-soft);
+      color: var(--info);
+    }
+
+    .rack-status[data-tone="warn"] .rack-badge {
+      border-color: var(--warn);
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .rack-status-reason {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin: 0;
+    }
+
+    /* 2x2 Sensor Grid with internal 1px dividers */
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      overflow: hidden;
+    }
+
+    .sensor-cell {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .sensor-cell:nth-child(2n) {
+      border-right: none;
+    }
+
+    .sensor-cell:nth-last-child(-n+2) {
+      border-bottom: none;
+    }
+
+    .sensor-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .sensor-head svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .sensor-val {
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--text);
+    }
+
+    .sensor-unit {
+      font-size: 13px;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .sensor-bar {
+      width: 100%;
+      height: 3px;
+      background: var(--track);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+
+    .sensor-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      transition: width 240ms ease, background 180ms ease;
+    }
+
+    .sensor-meta {
+      font-size: 11px;
+      color: var(--text-dim);
+      margin-top: 1px;
+    }
+
+    /* Weather Consensus Footer */
+    .weather {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .weather-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .weather-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .weather-label svg {
+      width: 14px;
+      height: 14px;
+      color: var(--info);
+      flex-shrink: 0;
+    }
+
+    .weather-badge {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .weather-metrics {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .weather-stat {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .weather-stat-label {
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .weather-stat-val {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .weather-raw {
+      font-size: 12px;
+      color: var(--text);
+      display: none;
+    }
+
+    .weather-source {
+      font-size: 11px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .weather-source strong {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    #sync-time {
+      white-space: nowrap;
+    }
+
+    .preview-note {
+      font-size: 11px;
+      color: var(--text-dim);
+      text-align: center;
+      padding: 0 4px 2px 4px;
+      display: none;
+    }
+
+    @media (max-width: 340px) {
+      .hero { padding: 12px; gap: 10px; }
+      .hero-decision { font-size: 17px; }
+      .ring-wrap, .ring-svg { width: 78px; height: 78px; }
+      .ring-num { font-size: 18px; }
+      .sensor-cell { padding: 11px; }
+      .sensor-val { font-size: 21px; }
+      .seg-btn { font-size: 12px; height: 42px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-stack">
+          <div class="brand-row">
+            <span class="brand-dot" id="conn-dot"></span>
+            <h1 class="brand-title">DryGuard</h1>
+          </div>
+          <span class="brand-loc" id="brand-loc">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="12 2 19 21 12 17 5 21 12 2"></polygon>
+            </svg>
+            <span>Dayeuhkolot</span>
+          </span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span class="pos-pill" id="rack-pos" data-tone="dim">Waiting</span>
+        <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch color theme" title="Switch theme">
+          <svg id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="panel hero" id="hero-card" data-state="3">
+      <div class="hero-accent"></div>
+      <div class="hero-body">
+        <p class="hero-kicker">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="4" y="4" width="16" height="16" rx="2"></rect>
+            <rect x="9" y="9" width="6" height="6"></rect>
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3"></path>
+          </svg>
+          Edge AI decision
+        </p>
+        <h2 class="hero-decision" id="ai-label">Night or humid</h2>
+        <p class="hero-note" id="ai-note">Waiting for device reading.</p>
+        <div class="conf-row">
+          <span>Confidence</span>
+          <div class="conf-track"><div class="conf-fill" id="conf-fill"></div></div>
+          <span class="conf-val num" id="ai-conf">--%</span>
+        </div>
+      </div>
+      <div class="ring-wrap" aria-label="Drying index">
+        <svg class="ring-svg" viewBox="0 0 100 100">
+          <circle class="ring-track" cx="50" cy="50" r="41"></circle>
+          <circle class="ring-progress" id="dry-ring" cx="50" cy="50" r="41" stroke-dasharray="257.61" stroke-dashoffset="257.61"></circle>
+        </svg>
+        <div class="ring-label">
+          <span class="ring-num num" id="dry-val">--</span>
+          <span class="ring-sub">Dry index</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel control-panel" aria-label="Control mode">
+      <div class="segmented" role="group" aria-label="Rack control mode">
+        <button class="seg-btn" type="button" data-mode="0">Auto</button>
+        <button class="seg-btn" type="button" data-mode="1">Extend</button>
+        <button class="seg-btn" type="button" data-mode="2">Retract</button>
+        <button class="seg-btn active" type="button" data-mode="3">Off</button>
+      </div>
+      <div class="rack-status" id="rack-status" data-tone="dim">
+        <div class="rack-status-top">
+          <span class="rack-status-left">
+            <span class="rack-status-dot" id="rack-dot"></span>
+            <span class="rack-status-title" id="rack-title">Position unavailable</span>
+          </span>
+          <span class="rack-badge" id="rack-badge">Waiting</span>
+        </div>
+        <p class="rack-status-reason" id="rack-reason">Waiting for live rack status.</p>
+      </div>
+    </section>
+
+    <section class="panel sensor-grid" aria-label="Local sensors">
+      <div class="sensor-cell">
+        <div class="sensor-head">
+          <svg style="color: var(--warn);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"></path>
+          </svg>
+          <span>Temperature</span>
+        </div>
+        <div class="sensor-val num"><span id="temp-val">--</span><span class="sensor-unit">°C</span></div>
+        <div class="sensor-meta" id="temp-meta">AHT25 ambient</div>
+      </div>
+
+      <div class="sensor-cell">
+        <div class="sensor-head">
+          <svg style="color: var(--info);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"></path>
+          </svg>
+          <span>Humidity</span>
+        </div>
+        <div class="sensor-val num"><span id="rh-val">--</span><span class="sensor-unit">%</span></div>
+        <div class="sensor-meta" id="rh-meta">Relative humidity</div>
+      </div>
+
+      <div class="sensor-cell">
+        <div class="sensor-head">
+          <svg style="color: var(--warn);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span>Ambient light</span>
+        </div>
+        <div class="sensor-val num"><span id="ldr-val">--</span><span class="sensor-unit">%</span></div>
+        <div class="sensor-bar"><div class="sensor-bar-fill" id="ldr-bar" style="background: var(--warn);"></div></div>
+        <div class="sensor-meta" id="ldr-meta">LDR sensor</div>
+      </div>
+
+      <div class="sensor-cell">
+        <div class="sensor-head">
+          <svg style="color: var(--info);" id="rain-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"></path>
+            <path d="M16 14v6M8 14v6M12 16v6"></path>
+          </svg>
+          <span>Rain surface</span>
+        </div>
+        <div class="sensor-val num"><span id="rain-val">--</span><span class="sensor-unit">%</span></div>
+        <div class="sensor-bar"><div class="sensor-bar-fill" id="rain-bar" style="background: var(--neutral);"></div></div>
+        <div class="sensor-meta" id="rain-meta">Rain sensor</div>
+      </div>
+    </section>
+
+    <section class="panel weather" aria-label="Weather forecast consensus">
+      <div class="weather-top">
+        <span class="weather-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"></path>
+          </svg>
+          Weather consensus
+        </span>
+        <span class="weather-badge num" id="api-count">Waiting</span>
+      </div>
+
+      <div class="weather-metrics" id="weather-parsed">
+        <div class="weather-stat">
+          <span class="weather-stat-label">Rain risk</span>
+          <span class="weather-stat-val num" id="api-rain">--%</span>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-stat-label">Cloud cover</span>
+          <span class="weather-stat-val num" id="api-cloud">--%</span>
+        </div>
+        <div class="weather-stat">
+          <span class="weather-stat-label">AI mode</span>
+          <span class="weather-stat-val" id="api-mode">Hybrid</span>
+        </div>
+      </div>
+
+      <div class="weather-raw" id="weather-raw">--</div>
+
+      <div class="weather-source">
+        <span id="weather-attr"><strong>Sumber: BMKG</strong>, Open-Meteo, MET Norway</span>
+        <span class="num" id="sync-time">Waiting</span>
+      </div>
+    </section>
+
+    <p class="preview-note" id="preview-note">Preview mode: live values sync inside Blynk App</p>
+  </main>
+
+  <script>
+    (function () {
+      const RING_CIRCUMFERENCE = 257.61;
+
+      const AI_STATES = {
+        0: { title: "Optimal drying", note: "Bright light and dry air detected.", ring: "var(--ok)" },
+        1: { title: "Proactive retract", note: "Forecast rain risk is elevated.", ring: "var(--warn)" },
+        2: { title: "Rain emergency", note: "Water detected on rain sensor.", ring: "var(--danger)" },
+        3: { title: "Night or humid", note: "Low light or high humidity detected.", ring: "var(--neutral)" }
+      };
+
+      // Positional defaults match V1..V10 added in order; cleared cleanly per-index
+      // as soon as BlynkBridge delivers real metadata (id/pin/label/displayName).
+      const DEFAULT_KEY_BY_INDEX = [
+        "temp", "rh", "ldr", "rain", "dry",
+        "aiClass", "aiConf", "pos", "mode", "weather"
+      ];
+      const keyByIndex = {};
+      DEFAULT_KEY_BY_INDEX.forEach((key, i) => { keyByIndex[i] = key; });
+      let metadataResolved = false;
+
+      function getModeIndex() {
+        for (const [idxStr, key] of Object.entries(keyByIndex)) {
+          if (key === "mode") return Number(idxStr);
+        }
+        return metadataResolved ? -1 : 8;
+      }
+
+      const state = {
+        temp: null,
+        rh: null,
+        ldr: null,
+        rain: null,
+        dry: null,
+        aiClass: 3,
+        aiConf: null,
+        posRaw: "",
+        posReceived: false,
+        mode: 3,
+        weather: "",
+        lastSyncText: ""
+      };
+
+      let bridge = null;
+      let pendingMode = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function applyTheme(theme) {
+        const mode = theme === "light" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", mode);
+        try { localStorage.setItem("dryguard-theme", mode); } catch (_) {}
+        const icon = $("theme-icon");
+        if (icon) {
+          icon.innerHTML = mode === "dark"
+            ? '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>'
+            : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>';
+        }
+      }
+
+      function initTheme() {
+        let saved = null;
+        try { saved = localStorage.getItem("dryguard-theme"); } catch (_) {}
+        if (saved === "light" || saved === "dark") {
+          applyTheme(saved);
+          return;
+        }
+        const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        applyTheme(prefersLight ? "light" : "dark");
+      }
+
+      $("theme-toggle").addEventListener("click", () => {
+        const cur = document.documentElement.getAttribute("data-theme");
+        applyTheme(cur === "dark" ? "light" : "dark");
+      });
+
+      function toNum(val) {
+        if (val === null || val === undefined || val === "") return null;
+        const n = Number(val);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function resolveKeyFromMeta(rawLabel, dsMeta) {
+        const meta = dsMeta && typeof dsMeta === "object" ? dsMeta : {};
+        const dsId = toNum(meta.id);
+        if (dsId === 1) return "temp";
+        if (dsId === 2) return "rh";
+        if (dsId === 3) return "ldr";
+        if (dsId === 4) return "rain";
+        if (dsId === 5) return "dry";
+        if (dsId === 6) return "aiClass";
+        if (dsId === 7) return "aiConf";
+        if (dsId === 8) return "pos";
+        if (dsId === 9) return "mode";
+        if (dsId === 10) return "weather";
+
+        const pinRaw = meta.pin !== undefined && meta.pin !== null ? String(meta.pin).trim().toUpperCase() : "";
+        const pin = /^\d+$/.test(pinRaw) ? "V" + pinRaw : pinRaw;
+        if (pin === "V1") return "temp";
+        if (pin === "V2") return "rh";
+        if (pin === "V3") return "ldr";
+        if (pin === "V4") return "rain";
+        if (pin === "V5") return "dry";
+        if (pin === "V6") return "aiClass";
+        if (pin === "V7") return "aiConf";
+        if (pin === "V8") return "pos";
+        if (pin === "V9") return "mode";
+        if (pin === "V10") return "weather";
+
+        const s = [rawLabel, meta.label, meta.displayName, meta.name]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        if (!s) return null;
+        if (s.includes("temp")) return "temp";
+        if (s.includes("humid") || s.includes("rh_pct") || /\brh\b/.test(s)) return "rh";
+        if (s.includes("light") || s.includes("ldr")) return "ldr";
+        if (s.includes("rain")) return "rain";
+        if (s.includes("drying") || s.includes("dry index")) return "dry";
+        if (s.includes("decision") || s.includes("ai class") || s.includes("ai_class")) return "aiClass";
+        if (s.includes("conf")) return "aiConf";
+        if (s.includes("position") || s.includes("rack")) return "pos";
+        if (s.includes("control") || s.includes("override") || s.includes("mode")) return "mode";
+        if (s.includes("weather") || s.includes("api") || s.includes("consensus")) return "weather";
+        return null;
+      }
+
+      function detectSlotByLabel(idx, rawLabel, dsMeta) {
+        const key = resolveKeyFromMeta(rawLabel, dsMeta);
+        if (!key) return;
+        if (!metadataResolved) {
+          // Drop positional guesses the moment real metadata arrives so no two fields collide.
+          Object.keys(keyByIndex).forEach((k) => { delete keyByIndex[k]; });
+          metadataResolved = true;
+        }
+        Object.keys(keyByIndex).forEach((k) => {
+          if (keyByIndex[k] === key) delete keyByIndex[k];
+        });
+        keyByIndex[idx] = key;
+      }
+
+      function applyBlynkTheme(theme) {
+        if (!theme || typeof theme !== "object") return;
+        let saved = null;
+        try { saved = localStorage.getItem("dryguard-theme"); } catch (_) {}
+        if (saved === "light" || saved === "dark") return;
+        const bg = String(theme.background || "").trim();
+        const hex = bg.match(/^#([0-9a-f]{6})$/i);
+        if (hex) {
+          const r = parseInt(hex[1].slice(0, 2), 16);
+          const g = parseInt(hex[1].slice(2, 4), 16);
+          const b = parseInt(hex[1].slice(4, 6), 16);
+          const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+          applyTheme(lum >= 0.55 ? "light" : "dark");
+        }
+      }
+
+      function safeLog(msg) {
+        try {
+          if (bridge && typeof bridge.log === "function") bridge.log("[DryGuard] " + msg);
+        } catch (_) {}
+      }
+
+      function parseAiClass(val) {
+        if (val === null || val === undefined || val === "") return 3;
+        const n = Number(val);
+        if (!Number.isNaN(n) && n >= 0 && n <= 3) return Math.round(n);
+        const s = String(val).toUpperCase();
+        if (s.includes("OPT") || s.includes("JEMUR")) return 0;
+        if (s.includes("PROACT") || s.includes("WASPADA")) return 1;
+        if (s.includes("RAIN") || s.includes("EMERG") || s.includes("HUJAN")) return 2;
+        return 3;
+      }
+
+      function parseMode(val) {
+        if (val === null || val === undefined || val === "") return 3;
+        const n = Number(val);
+        if (!Number.isNaN(n) && n >= 0 && n <= 3) return Math.round(n);
+        const s = String(val).toUpperCase();
+        if (s.includes("AUTO")) return 0;
+        if (s.includes("EXT")) return 1;
+        if (s.includes("RET")) return 2;
+        return 3;
+      }
+
+      function parsePosition(rawVal, received) {
+        if (!received) {
+          return {
+            key: "UNKNOWN",
+            pill: "Bind V8",
+            title: "Position unavailable",
+            badge: "Bind V8",
+            tone: "dim"
+          };
+        }
+        const raw = String(rawVal === null || rawVal === undefined ? "" : rawVal).trim();
+        const upper = raw.toUpperCase();
+        if (upper.includes("EXTENDING")) {
+          return { key: "EXTENDING", pill: "Extending", title: "Extending outdoors", badge: "Moving", tone: "info" };
+        }
+        if (upper.includes("RETRACTING")) {
+          return { key: "RETRACTING", pill: "Retracting", title: "Retracting indoors", badge: "Moving", tone: "warn" };
+        }
+        if (upper === "EXTENDED" || upper === "OUTSIDE") {
+          return { key: "EXTENDED", pill: "Extended", title: "Rack extended (outside)", badge: "Extended", tone: "ok" };
+        }
+        if (upper === "RETRACTED" || upper === "INSIDE") {
+          return { key: "RETRACTED", pill: "Retracted", title: "Rack retracted (inside)", badge: "Retracted", tone: "neutral" };
+        }
+        if (upper === "PARTIAL" || upper === "HOLDING") {
+          return { key: "PARTIAL", pill: "Partial", title: "Rack partially open", badge: "Partial", tone: "warn" };
+        }
+        if (upper === "SYSTEM OFF" || upper === "") {
+          return { key: "OFF", pill: "System off", title: "Motor off", badge: "Off", tone: "dim" };
+        }
+        const cleaned = raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase();
+        return { key: "OTHER", pill: cleaned, title: cleaned, badge: cleaned, tone: "neutral" };
+      }
+
+      function buildActionReason(activeMode, posInfo) {
+        if (activeMode === 3) {
+          return "System is off. Select Auto or a manual command to move the rack.";
+        }
+        if (activeMode === 1) {
+          if (posInfo.key === "EXTENDED") return "Manual override keeping the rack extended outdoors.";
+          if (posInfo.key === "EXTENDING") return "Manual override extending the rack outdoors now.";
+          if (posInfo.key === "UNKNOWN") return "Manual extend selected. Assign V8 (Rack Position) in widget settings to see live rack state.";
+          return "Manual extend selected; moving rack outdoors.";
+        }
+        if (activeMode === 2) {
+          if (posInfo.key === "RETRACTED") return "Manual override keeping the rack retracted indoors.";
+          if (posInfo.key === "RETRACTING") return "Manual override retracting the rack indoors now.";
+          if (posInfo.key === "UNKNOWN") return "Manual retract selected. Assign V8 (Rack Position) in widget settings to see live rack state.";
+          return "Manual retract selected; pulling rack indoors.";
+        }
+
+        const wantExtend = state.aiClass === 0;
+        let prefix = "";
+        if (posInfo.key === "EXTENDING") {
+          prefix = "Auto is extending the rack outdoors";
+        } else if (posInfo.key === "RETRACTING") {
+          prefix = "Auto is retracting the rack indoors";
+        } else if (posInfo.key === "EXTENDED") {
+          prefix = wantExtend ? "Auto is keeping the rack extended" : "Auto is preparing to retract";
+        } else if (posInfo.key === "RETRACTED") {
+          prefix = !wantExtend ? "Auto is holding the rack inside" : "Auto is preparing to extend";
+        } else if (posInfo.key === "PARTIAL") {
+          prefix = wantExtend ? "Auto is moving the rack outdoors" : "Auto is pulling the rack indoors";
+        } else if (posInfo.key === "OFF") {
+          prefix = "Auto is active; waiting for motor controller";
+        } else {
+          prefix = wantExtend ? "Auto wants the rack extended" : "Auto wants the rack retracted";
+        }
+
+        const rainPct = state.rain !== null && !Number.isNaN(state.rain)
+          ? clamp(state.rain <= 1.01 ? state.rain * 100 : state.rain, 0, 100)
+          : null;
+        const ldrPct = state.ldr !== null && !Number.isNaN(state.ldr)
+          ? clamp(state.ldr <= 1.01 ? state.ldr * 100 : state.ldr, 0, 100)
+          : null;
+
+        let cause = "";
+        if (state.aiClass === 2) {
+          cause = rainPct !== null && rainPct >= 5
+            ? " because rain sensor reads " + Math.round(rainPct) + "% wet."
+            : " due to rain emergency.";
+        } else if (state.aiClass === 1) {
+          const rm = String(state.weather || "").match(/R:(\d+%)/i);
+          cause = rm
+            ? " early because forecast rain risk is " + rm[1] + "."
+            : " early due to elevated rain risk.";
+        } else if (state.aiClass === 0) {
+          cause = ldrPct !== null && state.rh !== null && !Number.isNaN(state.rh)
+            ? " (light " + Math.round(ldrPct) + "%, humidity " + state.rh.toFixed(1) + "%)."
+            : " for optimal drying.";
+        } else {
+          if (ldrPct !== null && ldrPct <= 13) {
+            cause = " because ambient light is low (" + Math.round(ldrPct) + "%).";
+          } else if (state.rh !== null && !Number.isNaN(state.rh)) {
+            cause = " because humidity is high (" + state.rh.toFixed(1) + "% RH).";
+          } else {
+            cause = " because light is low or air is humid.";
+          }
+        }
+
+        const suffix = posInfo.key === "UNKNOWN"
+          ? " Assign V8 in widget settings to track physical rack position."
+          : "";
+        return prefix + cause + suffix;
+      }
+
+      function clamp(num, min, max) {
+        return Math.min(max, Math.max(min, num));
+      }
+
+      function computeDewPoint(tempC, rhPct) {
+        const a = 17.625;
+        const b = 243.04;
+        const rh = clamp(rhPct, 1.0, 100.0);
+        const gamma = Math.log(rh / 100.0) + (a * tempC) / (b + tempC);
+        const dewPoint = (b * gamma) / (a - gamma);
+        return { dewPoint, spread: tempC - dewPoint };
+      }
+
+      function formatNowHHMM() {
+        const d = new Date();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return hh + ":" + mm;
+      }
+
+      function updateWeather(rawText) {
+        const txt = String(rawText || "").trim();
+        const parsedEl = $("weather-parsed");
+        const rawEl = $("weather-raw");
+        const attrEl = $("weather-attr");
+        const badgeEl = $("api-count");
+
+        if (!txt) {
+          badgeEl.textContent = "Waiting";
+          parsedEl.style.display = "flex";
+          rawEl.style.display = "none";
+          return;
+        }
+
+        const m = txt.match(/(\d+\/\d+)\s*API\s+R:(\d+%)\s+C:(\d+%)/i);
+        if (m) {
+          badgeEl.textContent = m[1] + " online";
+          $("api-rain").textContent = m[2];
+          $("api-cloud").textContent = m[3];
+          $("api-mode").textContent = m[1].startsWith("0/") ? "Local AI" : "Hybrid";
+          parsedEl.style.display = "flex";
+          rawEl.style.display = "none";
+          if (txt.toUpperCase().includes("BMKG")) {
+            attrEl.innerHTML = '<strong>Sumber: BMKG</strong>, Open-Meteo, MET Norway';
+          }
+          return;
+        }
+
+        const upper = txt.toUpperCase();
+        if (upper.includes("OFFLINE") || upper.includes("LOCAL")) {
+          badgeEl.textContent = "Offline";
+          $("api-rain").textContent = "--";
+          $("api-cloud").textContent = "--";
+          $("api-mode").textContent = "Local AI";
+          parsedEl.style.display = "flex";
+          rawEl.style.display = "none";
+          return;
+        }
+
+        badgeEl.textContent = "Status";
+        parsedEl.style.display = "none";
+        rawEl.style.display = "block";
+        rawEl.textContent = txt;
+      }
+
+      function render() {
+        const aiMeta = AI_STATES[state.aiClass] || AI_STATES[3];
+        const activeMode = pendingMode !== null ? pendingMode : state.mode;
+        const posInfo = parsePosition(state.posRaw, state.posReceived);
+
+        $("hero-card").setAttribute("data-state", String(state.aiClass));
+        $("ai-label").textContent = aiMeta.title;
+        $("ai-note").textContent = aiMeta.note;
+
+        const pillEl = $("rack-pos");
+        pillEl.textContent = posInfo.pill;
+        pillEl.setAttribute("data-tone", posInfo.tone);
+
+        const rackStatusEl = $("rack-status");
+        rackStatusEl.setAttribute("data-tone", posInfo.tone);
+        $("rack-title").textContent = posInfo.title;
+        $("rack-badge").textContent = posInfo.badge;
+        $("rack-reason").textContent = buildActionReason(activeMode, posInfo);
+
+        if (state.aiConf !== null && !Number.isNaN(state.aiConf)) {
+          const conf = clamp(state.aiConf, 0, 100);
+          $("ai-conf").textContent = conf.toFixed(1) + "%";
+          $("conf-fill").style.width = conf + "%";
+        }
+
+        if (state.dry !== null && !Number.isNaN(state.dry)) {
+          const dry = clamp(state.dry, 0, 100);
+          $("dry-val").textContent = Math.round(dry) + "%";
+          const offset = RING_CIRCUMFERENCE * (1 - dry / 100);
+          const ring = $("dry-ring");
+          ring.style.strokeDashoffset = offset.toFixed(2);
+          ring.style.stroke = dry >= 60 ? "var(--ok)" : (dry >= 35 ? "var(--warn)" : "var(--neutral)");
+        }
+
+        const hasTemp = state.temp !== null && !Number.isNaN(state.temp);
+        const hasRh = state.rh !== null && !Number.isNaN(state.rh);
+        if (hasTemp) {
+          $("temp-val").textContent = state.temp.toFixed(1);
+        }
+        if (hasRh) {
+          $("rh-val").textContent = state.rh.toFixed(1);
+        }
+        if (hasTemp && hasRh) {
+          const dp = computeDewPoint(state.temp, state.rh);
+          $("temp-meta").textContent = "Dew point " + dp.dewPoint.toFixed(1) + "°C";
+          $("rh-meta").textContent = "Dew spread " + dp.spread.toFixed(1) + "°C (" + (dp.spread <= 2.69 ? "humid" : "dry") + ")";
+        } else {
+          $("temp-meta").textContent = "AHT25 ambient";
+          $("rh-meta").textContent = "Relative humidity";
+        }
+        if (state.ldr !== null && !Number.isNaN(state.ldr)) {
+          const pct = clamp(state.ldr <= 1.01 ? state.ldr * 100 : state.ldr, 0, 100);
+          $("ldr-val").textContent = Math.round(pct);
+          $("ldr-bar").style.width = pct + "%";
+          $("ldr-meta").textContent = pct <= 13 ? "Dark (below 13%)" : (pct <= 50 ? "Dim light" : "Bright");
+        } else {
+          $("ldr-meta").textContent = "LDR sensor";
+        }
+        if (state.rain !== null && !Number.isNaN(state.rain)) {
+          const pct = clamp(state.rain <= 1.01 ? state.rain * 100 : state.rain, 0, 100);
+          $("rain-val").textContent = Math.round(pct);
+          const bar = $("rain-bar");
+          const icon = $("rain-icon");
+          bar.style.width = pct + "%";
+          if (pct >= 35) {
+            bar.style.background = "var(--danger)";
+            icon.style.color = "var(--danger)";
+            $("rain-meta").textContent = "Rain alert";
+          } else if (pct >= 5) {
+            bar.style.background = "var(--warn)";
+            icon.style.color = "var(--warn)";
+            $("rain-meta").textContent = "Light moisture";
+          } else {
+            bar.style.background = "var(--neutral)";
+            icon.style.color = "var(--info)";
+            $("rain-meta").textContent = "Dry surface";
+          }
+        } else {
+          $("rain-meta").textContent = "Rain sensor";
+        }
+
+        document.querySelectorAll(".seg-btn").forEach((btn) => {
+          btn.classList.toggle("active", Number(btn.dataset.mode) === activeMode);
+        });
+
+        updateWeather(state.weather);
+        $("sync-time").textContent = state.lastSyncText || "Waiting";
+      }
+
+      function applyIncoming(idx, value) {
+        const key = keyByIndex[idx];
+        if (!key) return;
+        if (key === "temp") state.temp = toNum(value);
+        else if (key === "rh") state.rh = toNum(value);
+        else if (key === "ldr") state.ldr = toNum(value);
+        else if (key === "rain") state.rain = toNum(value);
+        else if (key === "dry") state.dry = toNum(value);
+        else if (key === "aiClass") state.aiClass = parseAiClass(value);
+        else if (key === "aiConf") state.aiConf = toNum(value);
+        else if (key === "pos") {
+          state.posReceived = true;
+          state.posRaw = value === null || value === undefined ? "" : String(value);
+        }
+        else if (key === "mode") {
+          state.mode = parseMode(value);
+          pendingMode = null;
+        } else if (key === "weather") {
+          state.weather = value === null || value === undefined ? "" : String(value);
+        }
+        render();
+      }
+
+      document.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = Number(btn.dataset.mode);
+          pendingMode = next;
+          state.mode = next;
+          render();
+          if (bridge) {
+            const modeIdx = getModeIndex();
+            if (modeIdx >= 0) {
+              try {
+                bridge.sendValue(modeIdx, next);
+              } catch (err) {
+                console.error("Failed to send control mode:", err);
+              }
+            } else {
+              safeLog("Control Mode (V9) is not assigned in widget settings");
+            }
+          }
+        });
+      });
+
+      async function initBridge() {
+        // Paint immediately on frame 1 so mobile WebView never appears blank.
+        initTheme();
+        render();
+
+        if (typeof BlynkBridge === "undefined") {
+          // Local browser preview with latest verified COM3 readings.
+          $("conn-dot").classList.add("live");
+          $("preview-note").style.display = "block";
+          state.temp = 26.9;
+          state.rh = 89.8;
+          state.ldr = 1.0;
+          state.rain = 0.0;
+          state.dry = 53.6;
+          state.aiClass = 3;
+          state.aiConf = 79.9;
+          state.posReceived = true;
+          state.posRaw = "RETRACTED";
+          state.mode = 0;
+          state.weather = "3/3 API R:14% C:90% Sumber:BMKG";
+          state.lastSyncText = "Preview";
+          render();
+          return;
+        }
+
+        try {
+          bridge = new BlynkBridge({ logEnabled: true, isOnErrorEnabled: false });
+        } catch (_) {
+          bridge = new BlynkBridge();
+        }
+
+        let receivedAnyValue = false;
+        const hintEl = $("preview-note");
+        const markValueReceived = () => {
+          state.lastSyncText = "Synced " + formatNowHHMM();
+          if (!receivedAnyValue) {
+            receivedAnyValue = true;
+            $("conn-dot").classList.add("live");
+            hintEl.style.display = "none";
+          }
+        };
+
+        // 1. Register callbacks first so no real-time pushes are missed.
+        try {
+          if (typeof bridge.setCallbacks === "function") {
+            bridge.setCallbacks({
+              onValueUpdated: (ds) => {
+                if (!ds || typeof ds.index !== "number") return;
+                markValueReceived();
+                detectSlotByLabel(ds.index, ds.label, ds);
+                applyIncoming(ds.index, ds.value);
+              },
+              onThemeUpdated: (theme) => {
+                applyBlynkTheme(theme);
+              },
+              onError: (message) => {
+                safeLog("onError: " + message);
+              }
+            });
+          }
+        } catch (err) {
+          safeLog("setCallbacks error: " + err);
+        }
+
+        // 2. Sync host theme NON-BLOCKING so slow/unsupported theme calls never stall data load.
+        try {
+          if (typeof bridge.getTheme === "function") {
+            bridge.getTheme().then(applyBlynkTheme).catch(() => {});
+          }
+        } catch (_) {}
+
+        // 3. Read initial datastream batch via getValues() ONLY (never blind-loop getValue(0..9)
+        // which errors on unconfigured indices when fewer than 10 datastreams are bound).
+        try {
+          let values = [];
+          if (typeof bridge.getValues === "function") {
+            const batch = await bridge.getValues().catch(() => []);
+            if (Array.isArray(batch)) values = batch.filter(Boolean);
+          }
+
+          if (values.length > 0) {
+            values.forEach((ds) => {
+              if (ds && typeof ds.index === "number") detectSlotByLabel(ds.index, ds.label, ds);
+            });
+            values.forEach((ds) => {
+              if (ds && typeof ds.index === "number" && ds.value !== undefined) {
+                markValueReceived();
+                applyIncoming(ds.index, ds.value);
+              }
+            });
+            safeLog("Loaded " + values.length + " datastreams");
+          } else {
+            hintEl.textContent = "Assign V1–V10 in widget settings";
+            hintEl.style.display = "block";
+            safeLog("No initial datastream values yet; waiting for onValueUpdated");
+          }
+        } catch (err) {
+          safeLog("init read error: " + err);
+        }
+      }
+
+      initBridge();
+    })();
+  </script>
+</body>
+</html>

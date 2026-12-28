@@ -1,0 +1,58 @@
+{
+  "location": {
+    "name": "Dayeuhkolot / Telkom University, Kab. Bandung",
+    "lat": -6.9733,
+    "lon": 107.6303,
+    "adm4": "32.04.12.2002"
+  },
+  "attribution": "Sumber: BMKG, Open-Meteo, MET Norway",
+  "api_ok_count": 3,
+  "rain_risk": 0.31,
+  "cloud_norm": 0.9957,
+  "temp_c": 23.2,
+  "rh_pct": 90.0,
+  "apis": [
+    {
+      "source": "BMKG",
+      "attribution": "Sumber: BMKG",
+      "ok": true,
+      "latency_ms": 474.1,
+      "bytes": 7442,
+      "rain_risk": 0.2,
+      "cloud_norm": 0.995,
+      "temp_c": 23.0,
+      "rh_pct": 90.0,
+      "weather_code": 3,
+      "weather_desc": "Berawan",
+      "slot_time": "2026-12-24 23:00:00"
+    },
+    {
+      "source": "Open-Meteo",
+      "ok": true,
+      "latency_ms": 1119.0,
+      "bytes": 718,
+      "rain_risk": 0.53,
+      "cloud_norm": 1.0,
+      "temp_c": 23.1,
+      "rh_pct": 90.0,
+      "pp_next_2h": 53.0,
+      "rain_next_2h_mm": 0.0,
+      "slot_time": "2026-12-24T22:15"
+    },
+    {
+      "source": "MET Norway",
+      "ok": true,
+      "latency_ms": 1083.4,
+      "bytes": 39649,
+      "rain_risk": 0.2,
+      "cloud_norm": 0.992,
+      "temp_c": 23.5,
+      "rh_pct": 90.1,
+      "precip_1h_mm": 0.0,
+      "precip_6h_mm": 0.5,
+      "symbol_code": "cloudy",
+      "slot_time": "2026-12-24T15:00:00Z",
+      "expires": "Thu, 24 Dec 2026 16:01:10 GMT"
+    }
+  ]
+}
